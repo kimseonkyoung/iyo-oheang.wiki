@@ -2,7 +2,7 @@
 
 Kakao Skill 요청(raw JSON)을 내부 Command로 변환하는 파이프라인 설계 문서입니다.
 
-## 1. Pipeline Stages
+## Pipeline Stages
 
 ```text
 rawJson → Decode → Normalize → [Hook] → Parse → Command
@@ -22,7 +22,7 @@ rawJson → Decode → Normalize → [Hook] → Parse → Command
 
 ---
 
-## 2. Hook Insertion Points (Concept)
+## Hook Insertion Points (Concept)
 
 
 
@@ -43,7 +43,7 @@ rawJson → Decode → Normalize → [Hook] → Parse → Command
 
 ---
 
-## 3. Test Strategy
+## Test Strategy
 
 ### Decode
 * 필드 누락, 잘못된 JSON 형식, 빈 문자열 입력 검증
@@ -56,7 +56,7 @@ rawJson → Decode → Normalize → [Hook] → Parse → Command
 
 ---
 
-## 4. Notes
+## Notes
 
 * **정책 관리**: Hook 관련 상세 파라미터(Key 구성, TTL, 제한값 등)는 `docs_private/`에서 관리함
 * **참조**: 카카오 스킬 가이드는 원문 복사 없이 요약 및 링크 형태로만 유지함
