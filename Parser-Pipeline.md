@@ -7,57 +7,78 @@ Kakao Skill 요청(raw JSON)을 내부 Command로 변환하는 파이프라인 �
 ```text
 rawJson → Decode → Normalize → [Hook] → Parse → Command
 ```
+## 1) Decode
+- 역할: rawJson에서 게임 처리에 필요한 최소 필드를 추출해 내부 요청 객체로 만든다.
+- 의도: 외부 JSON 구조 변화/필드 누락이 있어도 내부 파이프라인을 보호한다.
+- 실패 시 원칙: 예외를 밖으로 던지지 않고 “기본 응답(도움말/에러 안내)”으로 회수한다.
 
-### 1) Decode
-* **역할**: JSON 문자열에서 핵심 필드(사용자, 발화, 옵션 등)를 추출하여 내부 요청 객체 생성
-* **실패 시**: 도움말 또는 에러 안내 등 사용자 친화적 기본 응답으로 회수
+## 2) Normalize
+- 역할: 형태가 다른 입력을 동일한 의미로 수렴시킨다. (공백/대소문자/별칭 등)
+- 의도:
+  - 같은 의미의 입력을 같은 결과로 처리하기 위한 기준 문자열을 만든다.
+  - 멱등성/파싱/라우팅의 입력을 안정화한다.
 
-### 2) Normalize
-* **역할**: 공백, 대소문자, 별칭 등 형태가 다른 입력을 동일한 규격으로 교정
-* **목적**: 멱등성 보장 및 파싱/라우팅을 위한 기준 입력값 안정화
-
-### 3) Parse
-* **역할**: 정규화된 입력을 바탕으로 명령 타입과 인자가 포함된 Command 객체 생성
-* **실패 시**: UNKNOWN 또는 도움말 Command로 할당
-
----
-
-## Hook Insertion Points (Concept)
-
-
-
-### IdempotencyGuard
-* **위치**: Normalize 이후, Parse 이전
-* **목적**: 정규화된 입력을 기준으로 동일 의미 요청에 대한 중복 판정 수행
-* **비고**: V0 미구현 (인터페이스 위치만 확보)
-
-### RateLimit
-* **위치**: Parse 이후, UseCase 이전
-* **목적**: Command 타입별로 차등화된 제한 정책 적용
-* **비고**: V0 미구현 (인터페이스 위치만 확보)
-
-### Async Post-Commit
-* **위치**: UseCase 커밋 이후
-* **목적**: 데이터 정합성 반영 후 후속 전송 및 연출 수행 (락 점유 최소화)
-* **비고**: V0 미구현 (단일 응답 반환). 전송 채널은 별도 정책에 따름
+## 3) Parse
+- 역할: 정규화된 입력을 Command로 변환한다. (CommandType + 인자)
+- 의도: 이후 UseCase는 문자열 처리 대신 “명령 객체”만 보면 되게 만든다.
+- 실패 시 원칙: UNKNOWN 또는 HELP 계열로 안전하게 떨어뜨린다.
 
 ---
 
-## Test Strategy
+# Hook Insertion Points (Concept Only)
 
-### Decode
-* 필드 누락, 잘못된 JSON 형식, 빈 문자열 입력 검증
+- Hook은 “위치 + 역할”만 정의한다.  
+- 키 구성/TTL/윈도우/제한값/저장소 같은 운영 파라미터는 `docs_private/`에서 관리한다.
 
-### Normalize
-* 공백 및 줄바꿈 제거, 별칭(Alias) 처리, 대소문자 일관성 검증
+## Hook: IdempotencyGuard
+- 위치: Normalize 이후, Parse 이전
+- 이유: 정규화된 입력을 기준으로 “동일 의미 요청”을 정확히 중복 판정하기 위해서
+- V0 상태: 미구현(인터페이스 위치만 확보)
 
-### Parse
-* 알 수 없는 명령, 인자 부족, 멘션(Mention) 데이터 파싱 검증
+## Hook: RateLimit
+- 위치: Parse 이후, UseCase 이전
+- 이유: CommandType 기준으로 명령별 차등 제한을 적용하기 위해서
+- V0 상태: 미구현(인터페이스 위치만 확보)
+
+## Hook: Async Post-Commit
+- 위치: UseCase 커밋 이후
+- 이유: 정합성 반영 후에만 후속 전송/연출을 수행하여 락 점유를 최소화하기 위해서
+- V0 상태: 미구현(단일 응답만 반환). 구체 전송 채널(콜백/인박스 등)은 별도 정책에서 결정.
 
 ---
 
-## Notes
+# Test Perspective
 
-* **정책 관리**: Hook 관련 상세 파라미터(Key 구성, TTL, 제한값 등)는 `docs_private/`에서 관리함
-* **참조**: 카카오 스킬 가이드는 원문 복사 없이 요약 및 링크 형태로만 유지함
+## Decode
+- 깨진 JSON / 필드 누락 / 빈 문자열 입력에서도 500이 아닌 “기본 응답”으로 회수되는지
 
+## Normalize
+- 공백/줄바꿈/대소문자/별칭이 동일한 기준 문자열로 수렴하는지
+
+## Parse
+- 정상 명령: CommandType과 인자 추출이 정확한지
+- 비정상 명령: UNKNOWN/HELP로 안전하게 떨어지는지
+
+---
+
+# Excluded (Private)
+- 멱등성 키/윈도우/TTL/저장소
+- RateLimit 제한값/정책표
+- 예외 분기표
+- 샘플 payload 전문  
+→ `docs_private/`
+
+---
+
+# External Reference
+- Kakao Skill Guide: 요약만 유지하며 원문 복붙은 금지한다. (링크만 참조용)
+- https://kakaobusiness.gitbook.io/main/tool/chatbot/skill_guide
+
+---
+
+# V0 Implementation Scope (DoD)
+- Controller는 rawJson과 requestId를 받아 Facade로 위임한다.
+- Facade는 Decode → Normalize → Parse 흐름을 오케스트레이션한다.
+- Parse 결과는 Command(CommandType + args)로 표현되며, UNKNOWN/HELP로 안전하게 폴백된다.
+- Hook(IdempotencyGuard/RateLimit/Async Post-Commit)은 인터페이스/위치만 확보하고 기본 구현은 No-Op로 둔다.
+- 모든 실패 케이스는 예외 전파 대신 “기본 응답”으로 회수되어 응답 포맷 계약을 깨지 않는다.
