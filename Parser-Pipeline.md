@@ -5,7 +5,7 @@ Kakao Skill 요청(raw JSON)을 내부 Command로 변환하는 파이프라인 �
 ## Pipeline Stages
 
 ```text
-rawJson → Decode → Normalize → [Hook] → Parse → Command
+rawJson → Decode → Normalize → Parse → [Hook] → Command
 ```
 ## 1) Decode
 - 역할: rawJson에서 게임 처리에 필요한 최소 필드를 추출해 내부 요청 객체로 만든다.
@@ -31,9 +31,9 @@ rawJson → Decode → Normalize → [Hook] → Parse → Command
 - 키 구성/TTL/윈도우/제한값/저장소 같은 운영 파라미터는 `docs_private/`에서 관리한다.
 
 ## Hook: IdempotencyGuard
-- 위치: Normalize 이후, Parse 이전
-- 이유: 정규화된 입력을 기준으로 “동일 의미 요청”을 정확히 중복 판정하기 위해서
-- V0 상태: 미구현(인터페이스 위치만 확보)
+- 위치: Parse 이후, UseCase 이전
+- 이유: CommandType을 포함한 키 기반으로 Strong Idem(requestId 60초) 및
+          Debounce(commandType 1초) 적용을 위해서
 
 ## Hook: RateLimit
 - 위치: Parse 이후, UseCase 이전
