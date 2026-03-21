@@ -5,7 +5,7 @@ Kakao Skill 요청(raw JSON)을 내부 Command로 변환하는 파이프라인 �
 ## Pipeline Stages
 
 ```text
-rawJson → Decode → Normalize → Parse → [Hook] → Command
+rawJson → Decode → Normalize → Parse → [Idempotency] → [RateLimit] → [DbGate] → UseCase
 ```
 ## 1) Decode
 - 역할: rawJson에서 게임 처리에 필요한 최소 필드를 추출해 내부 요청 객체로 만든다.
